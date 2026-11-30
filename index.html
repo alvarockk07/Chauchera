@@ -746,6 +746,120 @@ kbd{font:inherit;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:
 }
 @media (prefers-reduced-motion:reduce){ .hb-f,.wf-b span{transition:none!important} }
 @media(min-width:900px){ .pg-h.solo-desk{display:flex!important} kbd.solo-desk{display:inline-block!important} }
+
+/* =====================================================================
+   v4 · iPhone primero: zonas seguras, materiales, gradientes y movimiento
+   ===================================================================== */
+:root{
+  --hero-c:#7C5CFF; --hero-d:#FF6FA3; --hero-e:#2E80E0;
+  --sp:var(--spring); --sp-soft:var(--ease);
+}
+/* resortes de verdad donde el navegador los entiende (Safari 17.2+) */
+@supports (transition-timing-function:linear(0,1)){
+  :root{
+    --sp:linear(0,.008 1.1%,.034 2.3%,.134 4.9%,.264 7.3%,.683 14.3%,.797 16.5%,.89 18.6%,.967 20.7%,1.027 22.8%,1.073 25%,1.104 27.3%,1.123 30.6%,1.119 34.3%,1.018 49.5%,.988 58.6%,.985 65.2%,1 84.5%,1);
+    --sp-soft:linear(0,.19 5%,.5 12%,.76 20%,.91 28%,.985 37%,1.014 46%,1.018 54%,1.01 66%,1.002 82%,1);
+  }
+}
+button,a,.row,.hb,.chip,.nb,.fab,.key,.cc{touch-action:manipulation}
+.nav,.fab,.sg,.chip,.key,.tt-b{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* ---------- tarjeta principal: luz, grano y borde que atrapa la luz ---------- */
+.hero,.kpi.main{
+  background:
+    radial-gradient(115% 85% at 106% -14%,color-mix(in oklab,var(--hero-c) 64%,transparent),transparent 58%),
+    radial-gradient(85% 75% at -14% 114%,color-mix(in oklab,var(--hero-d) 30%,transparent),transparent 56%),
+    radial-gradient(62% 56% at 72% 120%,color-mix(in oklab,var(--hero-e) 36%,transparent),transparent 62%),
+    linear-gradient(158deg,var(--hero-a),var(--hero-b));
+  box-shadow:var(--sh-3),inset 0 1px 0 rgba(255,255,255,.17),inset 0 0 0 1px rgba(255,255,255,.05);
+}
+.hero::after{width:290px;height:290px;right:-120px;top:-150px;opacity:.5;filter:blur(20px);
+  background:radial-gradient(closest-side,var(--hero-c),transparent);
+  animation:aurora 24s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate3d(-54px,44px,0) scale(1.2)}}
+.hero::before{left:0;top:0;right:0;bottom:0;width:auto;height:auto;border-radius:inherit;filter:none;
+  opacity:.11;mix-blend-mode:overlay;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.hero-n{letter-spacing:-.05em}
+
+/* ---------- barras y gráficos que crecen al aparecer ---------- */
+@keyframes gx{from{transform:scaleX(0)}}
+@keyframes gy{from{transform:scaleY(0)}}
+.hb-f,.wf-b span,.dt-b i{transform-origin:0 50%;animation:gx .8s var(--ease) both;animation-delay:calc(var(--i,0)*36ms)}
+.ch svg path,.ch svg rect:not(.hit){transform-box:fill-box;transform-origin:50% 100%;animation:gy .72s var(--ease) both}
+.hb{transition:background .2s,transform .22s var(--sp)}
+.hb:not(.fijo):active{transform:scale(.985)}
+
+/* ---------- detalle dentro de una categoría ---------- */
+.hb[data-cat] .hb-n::after{content:'';display:inline-block;width:6px;height:6px;margin-left:9px;vertical-align:middle;
+  border-right:1.8px solid var(--ink-3);border-bottom:1.8px solid var(--ink-3);
+  transform:translateY(-2px) rotate(45deg);transition:transform .35s var(--ease)}
+.hb.sel[data-cat] .hb-n::after{transform:translateY(1px) rotate(225deg)}
+.dt{margin:0 6px 10px 52px;padding:2px 0 0 14px;border-left:2px solid color-mix(in srgb,var(--c) 38%,transparent);
+  animation:dtIn .44s var(--ease) both}
+@keyframes dtIn{from{opacity:0;transform:translate3d(0,-8px,0)}to{opacity:1;transform:none}}
+.dt-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:7px 0;align-items:center}
+.dt-n{font-size:13px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-v{font-size:13px;font-weight:700;letter-spacing:-.028em;text-align:right}
+.dt-b{height:4px;border-radius:999px;background:var(--line);overflow:hidden}
+.dt-b i{display:block;height:100%;min-width:3px;border-radius:999px;background:var(--c)}
+.dt-p{font-size:11px;font-weight:600;color:var(--ink-3);text-align:right}
+.dt-go{display:block;min-height:44px;padding:6px 0;font-size:12.5px;font-weight:700;color:var(--accent);text-align:left}
+.mer{margin:-3px 8px 9px 54px;font-size:11.5px;line-height:1.5;font-weight:600;color:var(--ink-3)}
+.mer b{font-weight:700;color:var(--ink-2)}
+
+/* ---------- teléfono ---------- */
+@media(max-width:899px){
+  /* la isla dinámica y la barra de estado no tapan el contenido */
+  .scroll{padding-top:var(--safe-t)}
+  body::after{content:'';position:fixed;z-index:55;top:0;left:0;right:0;height:calc(var(--safe-t) + 20px);pointer-events:none;
+    background:linear-gradient(to bottom,var(--canvas) 0,color-mix(in srgb,var(--canvas) 78%,transparent) 58%,transparent);
+    opacity:0;transition:opacity .25s}
+  .scrolled body::after{opacity:1}
+  /* una luz suave del color de la marca al tope de la página */
+  body::before{content:'';position:fixed;z-index:-1;left:0;right:0;top:0;height:48vh;pointer-events:none;
+    background:radial-gradient(95% 100% at 50% 0%,color-mix(in oklab,var(--accent) 12%,transparent),transparent 72%)}
+  /* sin zoom automático al enfocar un campo */
+  input,select,textarea{font-size:16px!important}
+  /* barra inferior: material translúcido, más cerca del borde del iPhone */
+  .nav{padding-bottom:max(14px,calc(var(--safe-b) - 4px))}
+  .nav-in{background:color-mix(in srgb,var(--card) 74%,transparent);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+    box-shadow:0 4px 10px rgba(20,20,30,.06),0 18px 40px -10px rgba(20,20,30,.28),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 .5px rgba(20,20,30,.06)}
+  .nav-i{transition:transform .62s var(--sp-soft)}
+  .nb svg{transition:transform .5s var(--sp)}
+  .nb.on svg{transform:scale(1.08)}
+  .fab{background:linear-gradient(160deg,color-mix(in oklab,var(--accent) 82%,#fff),var(--accent) 52%,color-mix(in oklab,var(--accent) 78%,#1a0f4d));
+    box-shadow:0 12px 26px -8px var(--accent),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .5s var(--sp)}
+  .fab svg{transition:transform .5s var(--sp)}
+  .fab:active{transform:scale(.9);transition-duration:.12s}
+  .fab:active svg{transform:rotate(90deg)}
+  /* hoja: sube con un resorte corto y nunca deja ver el fondo por debajo */
+  .sheet{transition:transform .62s var(--sp-soft);
+    box-shadow:0 90px 0 0 var(--card),0 -14px 44px -16px rgba(10,8,20,.4);
+    max-height:calc(100dvh - var(--safe-t) - 6px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  /* la hoja completa cabe bajo la isla dinámica del iPhone 15 */
+  .amt{font-size:36px;margin:8px 0 2px} .amt-h{margin-bottom:10px} .tt{margin-bottom:10px} .cats{padding-bottom:10px}
+  .key{height:46px}
+  #shDesc{display:inline-block;width:calc(100% - 158px);vertical-align:top}
+  #shFecha{display:inline-block;width:146px;margin-left:8px;vertical-align:top;padding-left:10px;padding-right:8px}
+  .sheet-bg{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  /* en el teléfono el detalle va dentro de la categoría; la tarjeta aparte es del escritorio */
+  .r-d{display:none}
+  .rep-ctl .sg button{white-space:nowrap}
+}
+@media(min-width:900px){ .dt{display:none} }
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .nav-in{box-shadow:0 18px 40px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 .5px rgba(255,255,255,.07)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .nav-in{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .hero::after{animation:none!important}
+  .hb-f,.wf-b span,.dt-b i,.ch svg path,.ch svg rect,.dt{animation:none!important}
+}
+@media print{ *{animation:none!important} body::before,body::after{display:none!important} .dt{display:none!important} .r-d{display:block!important} }
 </style>
 </head>
 <body>
@@ -864,7 +978,7 @@ kbd{font:inherit;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:
     <div><h1>Reportes</h1><div class="pg-s" id="repSub"></div></div>
     <div class="rep-ctl">
       <div class="sg" id="repN" role="group" aria-label="Período">
-        <button data-n="3">3 meses</button><button data-n="6" class="on">6 meses</button>
+        <button data-n="1">Mes</button><button data-n="3">3 meses</button><button data-n="6" class="on">6 meses</button>
         <button data-n="12">Año</button><button data-n="0">Todo</button></div>
       <button class="btn" id="repCur" type="button" aria-pressed="false" title="Sumar el mes actual a los promedios">Incluir mes en curso</button>
       <button class="btn" id="repCsv" type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4"/><path d="M5 19h14"/></svg>Exportar</button>
@@ -1522,8 +1636,7 @@ document.querySelectorAll('[data-go]').forEach(function(el){
     var nb=document.querySelector('.nb[data-go="'+id+'"]'); if(nb) moveNav(nb);
     var vw=document.getElementById(id);
     if(id==='rep') renderRep();
-    if(!RM) vw.animate([{opacity:0,transform:'translateX('+(dir*22)+'px)'},{opacity:1,transform:'none'}],
-                       {duration:340,easing:'cubic-bezier(.22,1,.36,1)'});
+    entra(vw);
     window.scrollTo({top:0,behavior:RM?'auto':'smooth'});
   });
 });
@@ -1585,6 +1698,8 @@ function abrir(id){
     });
   });
   document.getElementById('shAcc').addEventListener('change',function(e){ cuenta=e.target.value; pinta(); });
+  document.getElementById('ambW').hidden = !HAY_VOID || tipo==='income';
+  sheet.scrollTop=0;
   pinta(); shBg.classList.add('on'); sheet.classList.add('on'); vib(12);
 }
 function cerrar(){
@@ -1707,13 +1822,15 @@ document.getElementById('save').addEventListener('click',function(){
   });
 });
 (function(){
-  var y0=0,dy=0,drag=false,h=0, grab=document.getElementById('shGrab');
+  var y0=0,dy=0,drag=false,h=0,vy=0,tp=0, grab=document.getElementById('shGrab');
   grab.addEventListener('pointerdown',function(e){ drag=true; y0=e.clientY;
     h=sheet.getBoundingClientRect().height; sheet.style.transition='none'; grab.setPointerCapture(e.pointerId); });
   grab.addEventListener('pointermove',function(e){ if(!drag) return;
-    dy=Math.max(0,e.clientY-y0); sheet.style.transform='translateY('+dy+'px)'; });
+    var ny=Math.max(0,e.clientY-y0), ah=performance.now(); vy=(ny-dy)/Math.max(1,ah-tp); tp=ah;
+    dy=ny; sheet.style.transform='translateY('+dy+'px)'; });
   function up(){ if(!drag) return; drag=false; sheet.style.transition='';
-    if(dy>h*.3) cerrar(); else sheet.style.transform=''; dy=0; }
+    /* un tirón rápido hacia abajo cierra aunque el recorrido sea corto */
+    if(dy>h*.3 || (vy>.55 && dy>24)) cerrar(); else sheet.style.transform=''; dy=0; vy=0; }
   grab.addEventListener('pointerup',up); grab.addEventListener('pointercancel',up);
 })();
 
@@ -1948,13 +2065,62 @@ function comerciosDe(lista,filtroA,cat){
     .sort(function(a,b){ return b.v-a.v; });
 }
 
+/* ---------- detalle dentro de cada categoría ----------
+   La categoría general dice "Transporte"; el detalle dice si fue Uber, bencina o el tren.
+   Se decide por el nombre del comercio; lo que no calza con nada queda en "Otros". */
+var DET={
+  Transporte:[[/uber|didi|cabify|taxi|amap|gaode|indrive/,'Uber y taxis'],[/shell|copec|petrobras|bencina|aramco|enex/,'Bencina'],
+    [/red movilidad|metro|\befe\b|tren|railway|huatie|\bbip\b|turbus|\bbus\b/,'Metro, micro y tren'],
+    [/parking|estacionamiento|peaje|autopista|\bruta\b|\btag\b|costanera norte|vespucio/,'Peajes y estacionamiento'],
+    [/latam|sky air|jetsmart|vuelo|airline|aeropuerto/,'Vuelos y aeropuerto']],
+  Comida:[[/rappi|pedidos ?ya|uber ?eats|cheaf|justo/,'Delivery'],
+    [/mcdonald|burger|kfc|doner|kebap|krispy|subway|domino|papa john|pizza|hamburguesa|lomit|fast ?food|completo|telepizza/,'Comida rápida'],
+    [/sushi|japon|bentoya|arigato|ramen|chimei|\bniu\b|wok|thai|\bkami\b|nonggengji|hot ?pot|dumpling/,'Sushi y asiática'],
+    [/almuerzo|cena |desayuno|\bonce\b/,'Almuerzos y salidas'],[/\bbar\b|\bpub\b|cervec|alcoholic|cocktail|\bvino/,'Bares y tragos']],
+  'Café':[[/starbucks|\bsbx\b/,'Starbucks'],[/luckin/,'Luckin Coffee'],[/dunkin/,"Dunkin'"],[/\bcon\b|\bpara\b/,'Cafés con otra gente']],
+  Supermercado:[[/lider|jumbo|tottus|unimarc|santa isabel|\blidl\b|acuenta|mayorista|\balvi\b|walmart|\bhm\b|hema/,'Supermercados grandes'],
+    [/botiller|rosetta|coca|licor|bebida/,'Botillería y bebidas'],[/carne|meat|\bpan\b|panader|feria|verdura|fruta/,'Carnes, pan y feria'],
+    [/mercadito|minimarket|express|oxxo|ok market|almacen|amawa|get it|lawson|family ?mart|7-eleven|seven|tiendas mass|market|pedregal|gamaleo|carlitos|miniso/,'Minimarket y almacén']],
+  Servicios:[[/carlos guzm|editor|benjam|camarograf|fotograf/,'Editor y equipo'],
+    [/anthropic|claude|hi(gg|gh)sfield|openai|chatgpt|midjourney|runway|kling|elevenlabs|suno/,'Herramientas de IA'],
+    [/google workspace|metricool|notion|adobe|shopify|apple\.com|icloud|canva|figma|capcut|netflix|spotify|youtube/,'Software y suscripciones'],
+    [/claro|entel|movistar|\bwom\b|internet|\bvtr\b|\bimei\b/,'Celular e internet'],
+    [/departamento|arriendo|jose valenzuela|gastos comunes|\bluz\b|enel|aguas|metrogas/,'Departamento y casa'],
+    [/seguro/,'Seguros'],[/curso|clases/,'Cursos'],[/comision|int'l service/,'Comisiones del banco'],
+    [/govagency|\bvisa\b|tramite|notaria|registro civil/,'Trámites']],
+  Personal:[[/regalo|navidad|flores|cumple|fragole/,'Regalos'],
+    [/insta360|lente|tripode|teclado|mouse|impresora|iphone|apple store|pc factory|camara|\bsd\b|\bssd\b/,'Equipo y tecnología'],
+    [/zara|h&m|uniqlo|ropa|zapat|nike|adidas|relojer|mochila|falabella|paris|ripley/,'Ropa y accesorios'],
+    [/escritorio|mueble|ikea|sodimac|easy/,'Casa y muebles'],[/airbnb|hotel|booking|hostal/,'Alojamiento'],
+    [/transf|zelle/,'Transferencias a personas'],[/alipay|weixin|wechat/,'Compras en China']],
+  Salud:[[/farmacia|cruz verde|salcobrand|ahumada/,'Farmacia'],[/dental|clinica|medic|consulta|doctor/,'Dental y médico'],[/gimnasio|\bgym\b|smart ?fit/,'Gimnasio']],
+  Deuda:[[/china|vuelo/,'Viaje a China'],[/tenpo tc|tarjeta|mora|linea de credito/,'Tarjeta de crédito'],[/papa|mama/,'Familia']]
+};
+function detalle(t){
+  var r=DET[t.categoria], d=norm(t.descripcion), i;
+  if(!r) return limpia(t.descripcion);
+  for(i=0;i<r.length;i++) if(r[i][0].test(d)) return r[i][1];
+  return t.categoria==='Comida'?'Restaurantes':t.categoria==='Café'?'Cafeterías':'Otros';
+}
+function subDe(lista,filtroA,cat){
+  var m={};
+  lista.forEach(function(t){ var a=ambito(t); if(a==='traspaso'||esIngreso(a)) return;
+    if(filtroA!=='todo' && a!==filtroA && !(filtroA==='op' && a==='equipo')) return;
+    if(cat && t.categoria!==cat) return;
+    var n=detalle(t), k=(t.categoria||'')+'|'+n, o=m[k]||(m[k]={n:n,cat:t.categoria,v:0,c:0,m:{}}), g=gasto(t), q=limpia(t.descripcion);
+    o.v+=g; if(t.tipo!=='income') o.c++; o.m[q]=(o.m[q]||0)+g; });
+  return Object.keys(m).map(function(k){ var o=m[k];
+    o.com=Object.keys(o.m).map(function(q){ return {n:q,v:o.m[q]}; }).filter(function(x){ return x.v>0; }).sort(function(a,b){ return b.v-a.v; });
+    return o; }).filter(function(o){ return o.v>0; }).sort(function(a,b){ return b.v-a.v; });
+}
+
 /* ---------- vista de reportes ---------- */
 function renderRep(){
   var rep=document.getElementById('rep'); if(!rep || !rep.classList.contains('on')) return;
   var P=periodo(), nb=P.base.length, pr=P.prom, lista=enBase(P);
   var rango = P.desde===P.hasta ? cap(nomMes(P.desde,true)) : cap(nomMes(P.desde,true))+' a '+nomMes(P.hasta,true);
-  document.getElementById('repSub').textContent='Promedios de '+nb+(nb===1?' mes':' meses')+' · '+rango+
-    (repCur?'':' · el mes en curso no entra en el promedio');
+  document.getElementById('repSub').textContent=(nb===1?'Solo ':'Promedios de '+nb+' meses · ')+rango+
+    (P.meses.some(function(o){ return o.k===P.hoyK; }) && !P.base.some(function(o){ return o.k===P.hoyK; })?' · el mes en curso no entra en el promedio':'');
   document.getElementById('repCur').setAttribute('aria-pressed',repCur?'true':'false');
 
   /* cifras */
@@ -1992,23 +2158,39 @@ function renderRep(){
   chMeses(document.getElementById('repCh'),P);
   chSueldo(document.getElementById('repSu'),P);
 
-  /* dónde se va la plata */
+  /* dónde se va la plata: la categoría general y, al abrirla, el detalle */
   var cats=catsDe(lista,repAmb), tot=cats.reduce(function(s,x){ return s+x[1]; },0), mx=cats.length?cats[0][1]:1;
   if(repCat && !cats.some(function(x){ return x[0]===repCat; })) repCat=null;
-  document.getElementById('repCats').innerHTML = cats.length ? cats.map(function(x){ var s=sl(x[0]);
+  var subs=repCat?subDe(lista,repAmb,repCat):[], totCat=0;
+  cats.forEach(function(x){ if(x[0]===repCat) totCat=x[1]; });
+  document.getElementById('repCats').innerHTML = cats.length ? cats.map(function(x,i){ var s=sl(x[0]), ab=x[0]===repCat;
     return hb({ico:ico(x[0],17),color:'var(--c-'+s+')',tinte:'var(--t-'+s+')',nombre:x[0],valor:fmt(x[1]/nb),
-      sub:pct(x[1],tot)+'% · '+corto(x[1])+' en el período',ancho:x[1]/mx*100,sel:x[0]===repCat,attrs:' data-cat="'+esc(x[0])+'"'}); }).join('')
+      sub:pct(x[1],tot)+'% · '+corto(x[1])+' en el período',ancho:x[1]/mx*100,sel:ab,
+      attrs:' data-cat="'+esc(x[0])+'" role="button" tabindex="0" aria-expanded="'+ab+'" style="--i:'+i+'"'})+
+      (ab && subs.length ? '<div class="dt" style="--c:var(--c-'+s+')">'+subs.slice(0,6).map(function(o,j){
+        return '<div class="dt-r" style="--i:'+j+'"><span class="dt-n">'+esc(o.n)+'</span><span class="dt-v num">'+fmt(o.v/nb)+'</span>'+
+          '<span class="dt-b"><i style="width:'+(o.v/subs[0].v*100).toFixed(1)+'%"></i></span><span class="dt-p">'+pct(o.v,x[1])+'%</span></div>'; }).join('')+
+        '<button type="button" class="dt-go" data-ver="'+esc(x[0])+'">Ver los movimientos de '+esc(x[0])+'</button></div>' : ''); }).join('')
     +'<div class="sub-t"><span>Total al mes</span><span>'+fmt(tot/nb)+'</span></div>'
     : '<div class="empty">Sin gastos en este período.</div>';
   Array.prototype.forEach.call(document.querySelectorAll('#repCats .hb'),function(n){
-    n.addEventListener('click',function(){ repCat=(repCat===n.dataset.cat)?null:n.dataset.cat; vib(8); renderRep(); }); });
+    function abre(){ repCat=(repCat===n.dataset.cat)?null:n.dataset.cat; vib(8); renderRep(); }
+    n.addEventListener('click',abre);
+    n.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); abre(); } }); });
+  Array.prototype.forEach.call(document.querySelectorAll('#repCats .dt-go'),function(n){
+    n.addEventListener('click',function(e){ e.stopPropagation(); filtro=n.dataset.ver; FM.q=''; FM.mes=''; movLim=80;
+      var q=document.getElementById('movQ'); if(q) q.value='';
+      renderChips(); renderFiltros(); renderLista(); ir('mov'); }); });
 
-  var com=comerciosDe(lista,repAmb,repCat).slice(0,8), mc=com.length?com[0].v:1;
-  document.getElementById('repTopT').textContent = repCat ? 'Dentro de '+repCat : 'Dónde más gastas';
+  /* escritorio: el detalle con sus comercios, al lado */
+  var det=repCat?subs:subDe(lista,repAmb,null), md=det.length?det[0].v:1;
+  document.getElementById('repTopT').textContent = repCat ? 'Dentro de '+repCat : 'En detalle';
   document.getElementById('repTopX').hidden=!repCat;
-  document.getElementById('repTop').innerHTML = com.length ? com.map(function(o){ var s=sl(o.cat||'Personal');
-    return hb({ico:ico(o.cat||'Personal',17),color:'var(--c-'+s+')',tinte:'var(--t-'+s+')',nombre:o.n,valor:fmt(o.v),fijo:true,
-      sub:o.c+(o.c===1?' vez':' veces')+' · '+corto(o.v/nb)+' al mes',ancho:o.v/mc*100}); }).join('')
+  document.getElementById('repTop').innerHTML = det.length ? det.slice(0,repCat?7:8).map(function(o,i){ var s=sl(o.cat||'Personal');
+    return hb({ico:ico(o.cat||'Personal',17),color:'var(--c-'+s+')',tinte:'var(--t-'+s+')',nombre:o.n,valor:fmt(o.v/nb),fijo:true,
+      sub:(repCat?pct(o.v,totCat)+'%':o.cat)+' · '+corto(o.v),ancho:o.v/md*100,attrs:' style="--i:'+i+'"'})+
+      '<div class="mer">'+o.com.slice(0,3).map(function(m){ return esc(m.n)+' <b>'+corto(m.v)+'</b>'; }).join(' · ')+
+      (o.com.length>3?' · y '+(o.com.length-3)+' más':'')+'</div>'; }).join('')
     : '<div class="empty">Nada por acá.</div>';
 
   /* costo de operar */
@@ -2058,10 +2240,10 @@ var AMB_N={ingreso:'Ingreso del negocio',rend:'Rendimiento',otro:'Otro ingreso',
 function exportar(){
   var P=periodo(), f=[['Mes','Ingresos','Negocio','Tu sueldo','Personal','Equipo','Rendimientos','Te queda','Diezmo 10%']];
   P.meses.forEach(function(o){ f.push([o.k,o.ing,o.op,o.sueldo,o.personal,o.equipo,o.rend,o.queda,o.diezmo]); });
-  f.push([]); f.push(['Fecha','Descripción','Categoría','Cuenta','Tipo','Lado','Monto CLP','Nota']);
+  f.push([]); f.push(['Fecha','Descripción','Categoría','Detalle','Cuenta','Tipo','Lado','Monto CLP','Nota']);
   var set={}; P.meses.forEach(function(o){ set[o.k]=1; });
   TXS.forEach(function(t){ if(!t.fecha||!set[t.fecha.slice(0,7)]) return;
-    f.push([t.fecha,t.descripcion,t.categoria,t.cuenta,t.tipo==='income'?'Entra':'Sale',AMB_N[ambito(t)]||'',t.tipo==='income'?t.monto:-t.monto,t.nota||'']); });
+    f.push([t.fecha,t.descripcion,t.categoria,(t.categoria==='Transferencia'||t.categoria==='Ingreso')?'':detalle(t),t.cuenta,t.tipo==='income'?'Entra':'Sale',AMB_N[ambito(t)]||'',t.tipo==='income'?t.monto:-t.monto,t.nota||'']); });
   bajar('chauchera-'+P.meses[0].k+'-a-'+P.meses[P.meses.length-1].k+'.csv',f);
   aviso('✓ Reporte exportado');
 }
@@ -2168,6 +2350,29 @@ document.addEventListener('keydown',function(e){
 });
 var tmRz=null;
 window.addEventListener('resize',function(){ clearTimeout(tmRz); tmRz=setTimeout(function(){ tipOff(); renderRep(); },160); });
+
+/* ---------- v4 · movimiento ---------- */
+/* al cambiar de vista, las tarjetas entran una tras otra: una sola coreografía, no veinte efectos sueltos */
+function entra(vw){
+  if(RM || !vw || !vw.animate) return;
+  var hijos=[], c=vw.children, i, j, e;
+  for(i=0;i<c.length;i++){ e=c[i];
+    if(/\b(hgrid|rgrid|cols|mv-cols)\b/.test(e.className)) for(j=0;j<e.children.length;j++) hijos.push(e.children[j]); else hijos.push(e); }
+  hijos=hijos.filter(function(x){ return x.offsetParent!==null; }).slice(0,9);
+  hijos.forEach(function(x,k){ x.animate([{opacity:0,transform:'translate3d(0,18px,0) scale(.985)'},{opacity:1,transform:'none'}],
+    {duration:560,delay:k*42,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}); });
+  var kv=vw.querySelector('.kpi.main .kpi-v'); if(kv) sube(kv);
+}
+function sube(el){
+  var txt=el.textContent, v=parseInt(txt.replace(/[^\d]/g,''),10)||0; if(!v) return; if(/[−-]/.test(txt)) v=-v;
+  var t0=null;
+  function paso_(t){ if(!t0) t0=t; var p=Math.min((t-t0)/800,1);
+    el.textContent=fmtS(Math.round(v*(1-Math.pow(1-p,4)))); if(p<1) requestAnimationFrame(paso_); else el.textContent=txt; }
+  requestAnimationFrame(paso_);
+}
+(function(){ var arriba=true;
+  window.addEventListener('scroll',function(){ var a=window.scrollY<8;
+    if(a!==arriba){ arriba=a; document.documentElement.classList.toggle('scrolled',!a); } },{passive:true}); })();
 
 /* ===================== sesión ===================== */
 function arrancar(){
