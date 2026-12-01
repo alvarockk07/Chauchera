@@ -860,6 +860,50 @@ button,a,.row,.hb,.chip,.nb,.fab,.key,.cc{touch-action:manipulation}
   .hb-f,.wf-b span,.dt-b i,.ch svg path,.ch svg rect,.dt{animation:none!important}
 }
 @media print{ *{animation:none!important} body::before,body::after{display:none!important} .dt{display:none!important} .r-d{display:block!important} }
+
+/* =====================================================================
+   v5 · punto medio: la tarjeta oscura queda como sello de Chauchera;
+   todo lo demás es neutro, plano y con un solo acento (el morado).
+   El color vuelve solo donde es dato: entra, sale y las series de los gráficos.
+   ===================================================================== */
+:root{--canvas:#F2F2F4;--line:#E8E8EC;--line-2:#DADAE0;--chip:#F1F1F3;--pill:#14141B;--pill-ink:#FFFFFF}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){--chip:#1D1D25;--pill:#F4F4F8;--pill-ink:#0B0B10} }
+:root[data-theme="dark"]{--chip:#1D1D25;--pill:#F4F4F8;--pill-ink:#0B0B10}
+
+/* superficies planas: blanco sobre gris, sin sombra */
+.card,.sum,.ins,.kpi:not(.main),.mv-bar{box-shadow:none}
+.sum,.ins{background:var(--card)}
+@media(max-width:899px){
+  body::before{display:none}
+  .card,.sum,.ins,.kpis{margin-bottom:16px}
+}
+
+/* iconos neutros: el color ya no decora, solo informa */
+.row .ic,.hb .ic{background:var(--chip)!important;color:var(--ink)!important}
+.cc-i{background:var(--chip)!important;color:var(--ink-2)!important;transition:transform .5s var(--sp),background .2s,color .2s}
+.cc.on .cc-i{background:var(--pill)!important;color:var(--pill-ink)!important;box-shadow:none}
+
+/* un solo acento en las barras de gasto */
+#repCats .hb-f,#repTop .hb-f,#repOp .hb-f{
+  background:linear-gradient(90deg,color-mix(in oklab,var(--accent) 50%,var(--card)),var(--accent))!important}
+.dt{--c:var(--accent)!important;border-left-color:var(--line-2)}
+
+/* botones principales: píldora negra */
+.save,.sd-add,.fab{background:var(--pill)!important;color:var(--pill-ink)!important}
+.save{border-radius:999px;box-shadow:none}
+.sd-add{box-shadow:none!important}
+.fab{box-shadow:0 12px 26px -10px rgba(20,20,30,.55),inset 0 1px 0 rgba(255,255,255,.14)!important}
+.sd-add kbd{background:color-mix(in srgb,var(--pill-ink) 16%,transparent);color:inherit}
+
+/* navegación neutra: la pestaña activa es tinta sobre una píldora gris */
+.nb.on{color:var(--ink)}
+.nav-i{background:var(--chip)}
+@media(min-width:900px){ .sd.on{background:var(--chip);color:var(--ink)} }
+.btn[aria-pressed="true"],.mv-sel.act{background-color:var(--pill);color:var(--pill-ink)}
+
+/* cifras que ruedan a su lugar */
+.od{display:inline-block;will-change:transform}
+@media print{ .od{display:inline} }
 </style>
 </head>
 <body>
@@ -1176,12 +1220,8 @@ function calc(){
 }
 function countUp(el,v){
   el.dataset.v=v;
-  if(oculto){ el.textContent='••••••'; return; }
-  if(RM){ el.textContent=fmtM(v); return; }
-  var t0=null,dur=850;
-  function step(t){ if(!t0)t0=t; var p=Math.min((t-t0)/dur,1);
-    el.textContent=fmtM(v*(1-Math.pow(1-p,4))); if(p<1) requestAnimationFrame(step); }
-  requestAnimationFrame(step);
+  if(oculto){ el.textContent='••••••'; delete el.dataset.t; return; }
+  rueda(el,fmtM(v));
 }
 function renderHero(anim){
   var c=calc();
@@ -2017,13 +2057,14 @@ function chSueldo(el,P){
   max=Math.max(max,P.prom.sueldo);
   var st=paso(max-min,4), top=Math.ceil(max/st)*st, bot=Math.floor(min/st)*st;
   var y=function(v){ return T+(H-T-B)*(1-(v-bot)/(top-bot)); };
-  var s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img" aria-label="Sueldo por mes">';
+  var s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img" aria-label="Sueldo por mes"><defs><linearGradient id="gSu" x1="0" y1="1" x2="0" y2="0">'+
+    '<stop offset="0" style="stop-color:var(--s-op);stop-opacity:.38"/><stop offset="1" style="stop-color:var(--s-op)"/></linearGradient></defs>';
   for(var v=bot;v<=top+1;v+=st) s+='<line class="'+(Math.abs(v)<1?'ax0':'ax')+'" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/>'+
     '<text x="'+(L-7)+'" y="'+(y(v)+3.5)+'" text-anchor="end">'+ejeTxt(v)+'</text>';
   var bw=Math.max(8,Math.min(34,gw*.46));
   M.forEach(function(o,i){
     var cx=L+gw*i+gw/2, cur=(o.k===P.hoyK && !repCur);
-    s+=barra(cx-bw/2,y(0),y(o.sueldo),bw,cur?'curso':'',o.sueldo<0?'var(--s-per)':'var(--s-op)');
+    s+=barra(cx-bw/2,y(0),y(o.sueldo),bw,cur?'curso':'',o.sueldo<0?'var(--s-per)':'url(#gSu)');
     var yv=o.sueldo<0?y(o.sueldo)+13:y(o.sueldo)-6, choca=(i>=n-2 && Math.abs(yv-(y(P.prom.sueldo)-6))<15);
     if(n<=6 && o.n && !choca) s+='<text class="val" x="'+cx+'" y="'+yv+'" text-anchor="middle">'+ejeTxt(o.sueldo)+'</text>';
     s+='<text class="xl'+(o.k===P.hoyK?' on':'')+'" x="'+cx+'" y="'+(H-6)+'" text-anchor="middle">'+nomMes(o.k)+'</text>';
@@ -2363,12 +2404,20 @@ function entra(vw){
     {duration:560,delay:k*42,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}); });
   var kv=vw.querySelector('.kpi.main .kpi-v'); if(kv) sube(kv);
 }
-function sube(el){
-  var txt=el.textContent, v=parseInt(txt.replace(/[^\d]/g,''),10)||0; if(!v) return; if(/[−-]/.test(txt)) v=-v;
-  var t0=null;
-  function paso_(t){ if(!t0) t0=t; var p=Math.min((t-t0)/800,1);
-    el.textContent=fmtS(Math.round(v*(1-Math.pow(1-p,4)))); if(p<1) requestAnimationFrame(paso_); else el.textContent=txt; }
-  requestAnimationFrame(paso_);
+function sube(el){ var t=el.textContent; delete el.dataset.t; rueda(el,t); }
+/* cada cifra sube a su lugar, de izquierda a derecha, como el contador de un tablero.
+   Solo se mueven las cifras que cambiaron; al terminar vuelve a ser texto corrido. */
+function rueda(el,nuevo){
+  var viejo=el.dataset.t||''; el.dataset.t=nuevo;
+  if(RM || !el.animate){ el.textContent=nuevo; return; }
+  var d=nuevo.length-viejo.length; el.textContent='';
+  nuevo.split('').forEach(function(ch,i){
+    var sp=document.createElement('span'); sp.className='od'; sp.textContent=(ch===' '?' ':ch); el.appendChild(sp);
+    if(viejo.charAt(i-d)===ch) return;
+    sp.animate([{transform:'translate3d(0,62%,0)',opacity:0,filter:'blur(5px)'},{transform:'none',opacity:1,filter:'blur(0)'}],
+      {duration:640,delay:i*36,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});
+  });
+  clearTimeout(el._od); el._od=setTimeout(function(){ if(el.dataset.t===nuevo && el.querySelector('.od')) el.textContent=nuevo; },700+nuevo.length*36);
 }
 (function(){ var arriba=true;
   window.addEventListener('scroll',function(){ var a=window.scrollY<8;
