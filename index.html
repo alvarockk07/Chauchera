@@ -1207,7 +1207,8 @@ var MESC=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic
 
 /* ===================== render: hero ===================== */
 function calc(){
-  var mes = TXS.filter(function(t){ return t.fecha && t.fecha.slice(0,7)===MES && esReal(t); });
+  mesVisible();
+  var mes = TXS.filter(function(t){ return t.fecha && t.fecha.slice(0,7)===VIS.k && esReal(t); });
   var ing=0,gas=0;
   mes.forEach(function(t){ if(esIngreso(ambito(t))) ing+=Number(t.monto); else gas+=gasto(t); });
   var disp=0, inv=0, pas=0;
@@ -1228,7 +1229,7 @@ function renderHero(anim){
   var h=HOY.getHours();
   document.getElementById('saludo').textContent =
     (h<6?'Buenas noches':h<12?'Buenos días':h<20?'Buenas tardes':'Buenas noches')+', Álvaro';
-  document.getElementById('inL').textContent='Entró en '+MESN[HOY.getMonth()];
+  document.getElementById('inL').textContent='Entró en '+mesVis();
   if(anim){ countUp(document.getElementById('bal'),c.disp);
             countUp(document.getElementById('inV'),c.ing);
             countUp(document.getElementById('outV'),c.gas); }
@@ -1240,9 +1241,9 @@ function renderHero(anim){
   document.getElementById('invV').textContent=fmtM(c.inv);
   ['curTxt','curTxt2'].forEach(function(id){ var e=document.getElementById(id); if(e) e.textContent=MON; });
   document.getElementById('movTot').textContent=fmt(c.gas);
-  document.getElementById('movL').textContent='Gastado en '+MESN[HOY.getMonth()];
+  document.getElementById('movL').textContent='Gastado en '+mesVis();
   document.getElementById('movN').textContent=c.mes.length+' movimientos';
-  var ms=document.getElementById('movSub'); if(ms) ms.textContent='En '+MESN[HOY.getMonth()]+' salió '+fmt(c.gas)+' y entró '+fmt(c.ing)+' · sin transferencias internas';
+  var ms=document.getElementById('movSub'); if(ms) ms.textContent='En '+mesVis()+' salió '+fmt(c.gas)+' y entró '+fmt(c.ing)+' · sin transferencias internas';
 }
 
 /* Cambia la moneda del saldo grande. Los movimientos y gráficos se quedan en pesos. */
@@ -1258,7 +1259,8 @@ function ciclarMoneda(){
 /* ===================== render: resumen ===================== */
 /* Frase corta calculada localmente: no depende del texto largo de la tarea diaria. */
 function fraseLocal(){
-  var c=calc(), mes=MESN[HOY.getMonth()], dia=HOY.getDate(), i, acum=[];
+  var c=calc(), mes=mesVis(), dia=HOY.getDate(), i, acum=[];
+  if(VIS.cerrado){ var act=MESN[HOY.getMonth()]; return act[0].toUpperCase()+act.slice(1)+' recién empieza. Así cerró '+mes+':'; }
   function pad(n){ return (n<10?'0':'')+n; }
   for(i=1;i<=3;i++){
     var d=new Date(HOY.getFullYear(),HOY.getMonth()-i,1);
@@ -1298,7 +1300,7 @@ function renderSum(){
     var c=calc();
     h+='<div class="sum-g">'+
       '<div><div class="sum-v num">'+corto(c.gas)+'</div><div class="sum-k">salió</div></div>'+
-      '<div><div class="sum-v num">'+corto(c.ing-c.gas)+'</div><div class="sum-k">te queda</div></div>'+
+      '<div><div class="sum-v num">'+corto(c.ing-c.gas)+'</div><div class="sum-k">'+(VIS.cerrado?'te quedó':'te queda')+'</div></div>'+
       '<div><div class="sum-v">'+esc(topCat()||'—')+'</div><div class="sum-k">mayor gasto</div></div></div>';
   }
   el.innerHTML=h;
@@ -1325,7 +1327,7 @@ function renderDonut(){
   wrap.innerHTML='<div class="donut"><svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'">'+
     '<circle cx="'+cx+'" cy="'+cx+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="'+SW+'"/>'+segs+'</svg>'+
     '<div class="donut-c"><div class="donut-v num" id="donutV">'+corto(tot)+'</div>'+
-    '<div class="donut-l" id="donutL">en '+MESN[HOY.getMonth()]+'</div></div></div>';
+    '<div class="donut-l" id="donutL">en '+mesVis()+'</div></div></div>';
   lgs.innerHTML=CAT5.map(function(x,i){
     return '<div class="lg" data-i="'+i+'"><span class="lg-d" style="background:var(--c-'+sl(x[0])+')"></span>'+
            '<span class="lg-n">'+esc(x[0])+'</span><span class="lg-v num">'+fmt(x[1])+'</span></div>';
@@ -1338,7 +1340,7 @@ function renderDonut(){
     dn.querySelectorAll('.seg').forEach(function(s,k){ s.classList.toggle('hl',k===selCat); });
     lgs.querySelectorAll('.lg').forEach(function(l,k){ l.classList.toggle('hl',k===selCat); });
     document.getElementById('donutV').textContent = selCat<0?corto(tot):fmt(CAT5[selCat][1]);
-    document.getElementById('donutL').textContent = selCat<0?('en '+MESN[HOY.getMonth()]):CAT5[selCat][0];
+    document.getElementById('donutL').textContent = selCat<0?('en '+mesVis()):CAT5[selCat][0];
     vib(8);
   }
   lgs.querySelectorAll('.lg').forEach(function(l){ l.addEventListener('click',function(){ pick(+l.dataset.i); }); });
@@ -1958,7 +1960,9 @@ function periodo(){
   if(!n){ /* todo: desde el primer mes con datos */
     if(!ks.length) n=1; else { var a=ks[0].split('-'); n=(HOY.getFullYear()-a[0])*12+(HOY.getMonth()+1-a[1])+1; if(n<1) n=1; }
   }
-  for(i=n-1;i>=0;i--){ d=new Date(HOY.getFullYear(),HOY.getMonth()-i,1); k=claveMes(d);
+  /* «Mes» sin movimientos todavía: muestra el mes que acaba de cerrar */
+  var corr=(repN===1 && mesVisible().cerrado)?1:0;
+  for(i=n-1;i>=0;i--){ d=new Date(HOY.getFullYear(),HOY.getMonth()-i-corr,1); k=claveMes(d);
     lista.push(derivados(m[k]||mesVacio(k))); }
   /* meses sin un solo movimiento al inicio del período no cuentan para el promedio */
   while(lista.length>1 && !lista[0].n) lista.shift();
@@ -2304,11 +2308,12 @@ function exportar(){
 /* ---------- inicio: el mes, negocio y personal ---------- */
 function renderMes(){
   var el=document.getElementById('mesWf'); if(!el) return;
-  var k=claveMes(HOY), o=derivados(porMes()[k]||mesVacio(k));
-  document.getElementById('mesT').textContent='Tu '+MESN[HOY.getMonth()];
+  mesVisible();
+  var k=VIS.k, o=derivados(porMes()[k]||mesVacio(k));
+  document.getElementById('mesT').textContent=(VIS.cerrado?'Así cerró ':'Tu ')+mesVis();
   var mx=Math.max(1,o.ing,o.op,o.personal,o.equipo);
   function f(n,v,c,sg){ return '<div class="wf-r"><div class="wf-n"><i style="background:'+c+'"></i>'+n+'</div>'+
-    '<div class="wf-v num">'+(sg||'')+fmt(v)+'</div><div class="wf-b"><span style="width:'+(Math.max(0,v)/mx*100).toFixed(1)+'%;background:'+c+'"></span></div></div>'; }
+    '<div class="wf-v num">'+(v?sg||'':'')+fmt(v)+'</div><div class="wf-b">'+(v>0?'<span style="width:'+(v/mx*100).toFixed(1)+'%;background:'+c+'"></span>':'')+'</div></div>'; }
   el.innerHTML=f('Entró al negocio',o.ing,'var(--s-ing)','')+f('Costó operarlo',o.op,'var(--s-op)','−')+
     f('Gastaste en ti',o.personal,'var(--s-per)','−')+(o.equipo>0?f('Equipo',o.equipo,'var(--s-eq)','−'):'')+
     '<div class="wf-r tot"><div class="wf-n">Tu sueldo del mes</div><div class="wf-v num" style="color:'+(o.sueldo<0?'var(--out-ink)':'var(--ink)')+'">'+fmtS(o.sueldo)+'</div></div>';
@@ -2422,6 +2427,19 @@ function rueda(el,nuevo){
 (function(){ var arriba=true;
   window.addEventListener('scroll',function(){ var a=window.scrollY<8;
     if(a!==arriba){ arriba=a; document.documentElement.classList.toggle('scrolled',!a); } },{passive:true}); })();
+
+/* ---------- el mes que muestra Inicio ----------
+   Los movimientos llegan desde las cartolas, así que los primeros días de un mes todavía no hay nada cargado.
+   En vez de una pantalla en cero, Inicio muestra cómo cerró el mes anterior hasta que entre el primer movimiento. */
+var VIS={k:MES,cerrado:false};
+function hayMov(k){ return TXS.some(function(t){ return t.fecha && t.fecha.slice(0,7)===k && t.categoria!=='Transferencia'; }); }
+function mesVisible(){
+  if(hayMov(MES)){ VIS={k:MES,cerrado:false}; return VIS; }
+  var k=claveMes(new Date(HOY.getFullYear(),HOY.getMonth()-1,1));
+  VIS = hayMov(k) ? {k:k,cerrado:true} : {k:MES,cerrado:false};
+  return VIS;
+}
+function mesVis(){ return MESN[+VIS.k.slice(5)-1]; }
 
 /* ===================== sesión ===================== */
 function arrancar(){
