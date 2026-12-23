@@ -1,6 +1,6 @@
 /* Chauchera — service worker. Nunca guarda llamadas a Supabase. */
-const PRE = 'chauchera-', CACHE = PRE + 'ui-v8';
-const SHELL = ['./', './supabase-2.121.0.js', './manifest.webmanifest', './icon-192.png', './logos-1.json',
+const PRE = 'chauchera-', CACHE = PRE + 'ui-v9';
+const SHELL = ['./', './supabase-2.121.0.js', './manifest.webmanifest', './icon-192.png', './logos-1.json', './marcas-1.css',
   'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'];
 const OK = [self.location.origin + '/', 'https://fonts.googleapis.com/', 'https://fonts.gstatic.com/'];
 
@@ -22,20 +22,21 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || !OK.some(o => req.url.startsWith(o))) return;
   if (req.mode === 'navigate') {
-    /* red primero, con 4 s de paciencia: con señal mala abre igual */
-    let tarde = false; setTimeout(() => { tarde = true; }, 4000);
-    const red = fetch(req.url, { cache: 'no-cache' }).then(async r => {
+    /* la guardada abre al instante y la red la renueva por detrás; si cambió, se avisa a la app */
+    const red = (async () => {
+      const v = await guardada(), r = await fetch(req.url, { cache: 'no-cache' });
       if (r.ok) {
-        const v = await guardada(), et = x => x && x.headers.get('etag');
+        const et = x => x && (x.headers.get('etag') || x.headers.get('last-modified')), cambio = v && et(v) !== et(r);
         await (await caches.open(CACHE)).put('./', r.clone());
-        if (tarde && v && et(v) !== et(r)) (await self.clients.matchAll({ type: 'window' })).forEach(c => c.postMessage({ nueva: true }));
+        if (cambio) {
+          const c = e.resultingClientId && await self.clients.get(e.resultingClientId);
+          (c ? [c] : await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).forEach(x => x.postMessage({ nueva: true }));
+        }
       }
       return r;
-    });
+    })();
     e.waitUntil(red.catch(() => {}));
-    e.respondWith(Promise.race([red, new Promise((_, no) => setTimeout(no, 4000))])
-      .then(async r => r.ok ? r : (await guardada()) || r)
-      .catch(async () => (await guardada()) || red));
+    e.respondWith(guardada().then(v => v || red));
     return;
   }
   e.respondWith(caches.match(req, { ignoreVary: true }).then(hit => hit || fetch(req).then(r => {
