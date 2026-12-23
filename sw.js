@@ -1,5 +1,5 @@
 /* Chauchera — service worker. Nunca guarda llamadas a Supabase. */
-const PRE = 'chauchera-', CACHE = PRE + 'ui-v6';
+const PRE = 'chauchera-', CACHE = PRE + 'ui-v7';
 const SHELL = ['./', './supabase-2.121.0.js', './manifest.webmanifest', './icon-192.png',
   'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'];
 const OK = [self.location.origin + '/', 'https://fonts.googleapis.com/', 'https://fonts.gstatic.com/'];
@@ -23,8 +23,13 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || !OK.some(o => req.url.startsWith(o))) return;
   if (req.mode === 'navigate') {
     /* red primero, con 4 s de paciencia: con señal mala abre igual */
+    let tarde = false; setTimeout(() => { tarde = true; }, 4000);
     const red = fetch(req.url, { cache: 'no-cache' }).then(async r => {
-      if (r.ok) await (await caches.open(CACHE)).put('./', r.clone());
+      if (r.ok) {
+        const v = await guardada(), et = x => x && x.headers.get('etag');
+        await (await caches.open(CACHE)).put('./', r.clone());
+        if (tarde && v && et(v) !== et(r)) (await self.clients.matchAll({ type: 'window' })).forEach(c => c.postMessage({ nueva: true }));
+      }
       return r;
     });
     e.waitUntil(red.catch(() => {}));
