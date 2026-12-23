@@ -2692,12 +2692,30 @@ function tarjeta(t){
     '<div class="q-s">'+esc(t.cuenta||'')+' · '+esc(dia(t.fecha))+(t.cuando?', '+new Date(t.cuando).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false}):'')+(k==='lectura'?' · '+esc(t.categoria):'')+'</div>'+
     (otra===t.id?rejilla(t.categoria).replace(/data-x="cat"/g,'data-x="r" data-id="'+t.id+'"'):'<div class="q-b">'+b+bt('no','No es mío','t')+'</div>')+'</div>';
 }
+function limpioNom(n){ n=String(n||'').trim(); return n && n===n.toUpperCase() ? n.toLowerCase().replace(/(^|[\s.\/-])([a-záéíóúñ])/g,function(x,p,l){ return p+l.toUpperCase(); }) : n; }
+/* lo que ya se leyó del aviso entra escrito en el formulario: solo queda revisar y guardar */
+function rellena(a,cta){
+  var L=a.lectura||{}, de=limpioNom(L.comercio||L.contraparte), sel=$i('shAcc');
+  $i('shDesc').value=(de||a.titulo||'').slice(0,60);
+  if(/^\d{4}-\d\d-\d\d$/.test(L.fecha||'')) $i('shFecha').value=L.fecha;
+  if(L.clase==='ingreso'||L.clase_probable==='ingreso'){ var bi=document.querySelector('.tt-b[data-t="income"]'); if(bi) bi.click(); }
+  cta=cta||L.cuenta; if(cta && ACC[cta]){ sel.value=cta; sel.dispatchEvent(new Event('change')); }
+  if(+L.monto>0 && (!L.moneda||L.moneda==='CLP')){ buf=String(Math.round(+L.monto)); pinta(); }
+  var ant=de && TXS.find(function(t){ return t.descripcion.toLowerCase().indexOf(de.toLowerCase())>=0; });
+  var c=ant && document.querySelector('.cc[data-cat="'+ant.categoria+'"]'); if(c) c.click();
+}
 function tarjetaAviso(a){
   var f=a.fila; function bt(x,txt,cl){ return '<button type="button" class="pl'+(cl?' '+cl:'')+'" data-x="'+x+'" data-id="'+a.id+'">'+txt+'</button>'; }
   if(a.estado==='posible' && f){ var o=TXS.find(function(t){ return t.id===a.parecido; });
     return '<div class="q" data-k="a'+a.id+'"><div class="q-t"><div class="q-n">¿Es el mismo movimiento?</div><div class="q-m num">'+plata(f)+'</div></div>'+
       '<div class="q-x">Ya tenías: '+esc(o?o.descripcion+' · '+dia(o.fecha):'uno por el mismo monto')+'<br>Llegó: '+esc(f.descripcion)+' · '+esc(dia(f.fecha))+' · '+esc(f.cuenta)+'</div>'+
       '<div class="q-b">'+bt('uno','Es uno solo','p')+bt('dos','Son dos')+'</div></div>'; }
+  var L=a.lectura||{}, m=+L.monto;
+  /* se entendió cuánto y a quién; solo falta con qué cuenta fue */
+  if(m>0 && (!L.moneda||L.moneda==='CLP') && !L.cuenta){ var de=limpioNom(L.comercio||L.contraparte), ing=(L.clase==='ingreso'||L.clase_probable==='ingreso');
+    return '<div class="q" data-k="a'+a.id+'"><div class="q-t"><div class="q-n">'+(ing?'¿A qué cuenta llegó esto?':'¿Con qué cuenta pagaste esto?')+'</div><div class="q-m num'+(ing?' pos':'')+'">'+(ing?'+':'')+plata({monto:m})+'</div></div>'+
+      '<div class="q-s">'+esc([de,L.fecha?dia(L.fecha):''].filter(Boolean).join(' · '))+'</div><div class="q-b">'+
+      ['Falabella','Mercado Pago','Tenpo'].filter(function(n){ return ACC[n]; }).map(function(n,i){ return '<button type="button" class="pl'+(i?'':' p')+'" data-x="anota" data-cta="'+esc(n)+'" data-id="'+a.id+'">'+esc(n)+'</button>'; }).join('')+bt('ign','Ignorar','t')+'</div></div>'; }
   return '<div class="q" data-k="a'+a.id+'"><div class="q-n">Llegó un aviso'+(a.app||a.emisor?' de '+esc(a.app||a.emisor):'')+' que no pude leer</div>'+
     '<div class="q-x">'+esc([a.titulo,a.cuerpo].filter(Boolean).join(' · ')||a.motivo||'')+'</div><div class="q-b">'+bt('anota','Anotarlo','p')+bt('ign','Ignorar')+'</div></div>';
 }
@@ -2730,7 +2748,7 @@ function accionConf(x,b){
   saca('a'+id,function(){ PEND.splice(PEND.indexOf(a),1); renderAll(false);
     if(x==='uno'){ escribir('avisoEstado',{id:id,estado:'repetido'}); avisoD('Quedó uno solo',function(){ escribir('avisoEstado',{id:id,estado:'posible'}).then(refresca); }); }
     else if(x==='dos'){ escribir('traeAviso',{id:id}).then(refresca); aviso('Registrado como otro movimiento'); }
-    else { escribir('avisoEstado',{id:id,estado:'ignorado'}); if(x==='anota'){ cierraHoja(); abrir(null); $i('shDesc').value=(a.titulo||'').slice(0,60); } } });
+    else { escribir('avisoEstado',{id:id,estado:'ignorado'}); if(x==='anota'){ cierraHoja(); abrir(null); rellena(a,b.dataset.cta); } } });
 }
 $i('pc').addEventListener('click',function(){ vib(10); abreConf(); });
 Object.assign(OPS,{
