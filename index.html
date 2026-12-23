@@ -1837,14 +1837,14 @@ document.querySelectorAll('[data-go]').forEach(function(el){
 /* ===================== hoja de agregar ===================== */
 var sheet=document.getElementById('sheet'), shBg=document.getElementById('shBg');
 var amtEl=document.getElementById('amt'), amtH=document.getElementById('amtH');
-var buf='', tipo='expense', cat=CATS[0], cuenta='Falabella';
+var buf='', tipo='expense', cat='', catToco=false, cuenta='Falabella';
 function pinta(){
   var sim=DIV[accCur(cuenta)]||'$';
   var px=buf.split('.'), dec=accCur(cuenta)!=='CLP', k0=document.querySelector('#pad .key[data-k="000"]');
   if(k0) k0.textContent=dec?',':'000';
   amtEl.textContent = buf ? sim+(+px[0]).toLocaleString('es-CL')+(px.length>1?','+px[1]:'') : sim+'0';
   amtEl.style.color = buf ? (tipo==='income'?'var(--in)':'var(--ink)') : 'var(--ink-3)';
-  amtH.textContent = cuenta+' · '+cat + (accCur(cuenta)!=='CLP'?(' · en '+accCur(cuenta)):'');
+  amtH.textContent = cuenta+' · '+(cat||'elige una categoría') + (accCur(cuenta)!=='CLP'?(' · en '+accCur(cuenta)):'');
   amtEl.classList.add('bump'); setTimeout(function(){ amtEl.classList.remove('bump'); },140);
 }
 var editando=null, ambSel='', ambToco=false, guardando=false, bufIni='';
@@ -1869,7 +1869,7 @@ function abrir(id){
     document.getElementById('shDesc').value = editando.descripcion||'';
     document.getElementById('shFecha').value = (editando.fecha||'').slice(0,10);
   } else {
-    buf=''; tipo='expense';
+    buf=''; tipo='expense'; cat=''; catToco=false;
     document.getElementById('shDesc').value='';
     document.getElementById('shFecha').value=hoyISO();
   }
@@ -1928,7 +1928,7 @@ document.querySelectorAll('.tt-b').forEach(function(b){
   b.addEventListener('click',function(){
     document.querySelectorAll('.tt-b').forEach(function(x){ x.classList.remove('on'); });
     b.classList.add('on'); tipo=b.dataset.t;
-    if(!editando){ if(tipo==='income') cat='Ingreso'; else if(cat==='Ingreso') cat=CATS[0];
+    if(!editando){ if(tipo==='income') cat='Ingreso'; else if(cat==='Ingreso') cat='';
       document.querySelectorAll('.cc').forEach(function(x){ x.classList.toggle('on',x.dataset.cat===cat); }); var on=document.querySelector('.cc.on'); if(on) on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.clientWidth/2+30; }
     pinta(); vib(8);
     document.getElementById('ambW').hidden = !HAY_VOID;
@@ -1945,6 +1945,7 @@ document.getElementById('save').addEventListener('click',function(){
     amtEl.classList.add('shake'); setTimeout(function(){ amtEl.classList.remove('shake'); },420);
     aviso(!buf?'Falta el monto':'Falta la descripción'); return;
   }
+  if(!cat){ var cj=document.getElementById('cats'); cj.classList.add('shake'); setTimeout(function(){ cj.classList.remove('shake'); },420); aviso('Elige una categoría'); return; }
   var monto=+buf, cur=accCur(cuenta), montoCLP=Math.round(monto*(RATES[cur]||1));
   var fila={fecha:document.getElementById('shFecha').value||hoyISO(),
             descripcion:desc,categoria:cat,cuenta:cuenta,
@@ -2674,20 +2675,23 @@ function renderConf(){
   if(hojaCual==='conf') pintaConf();
   var c=$i('cxLinea'); if(c) c.innerHTML='<span><b>Registro automático</b><small>'+esc(estadoSenal().corto)+'</small></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
 }
-var otra=null;
+var otra=null, mia=null;
 function sugeridas(t){
   var c=[]; function mete(x){ if(x && c.indexOf(x)<0 && x!=='Transferencia' && x!=='Ingreso') c.push(x); }
   mete(t.categoria); var h=new Date(t.cuando||t.fecha+'T12:00:00').getHours();
   if(t.categoria==='Personal') mete(h>=12&&h<16||h>=19?'Comida':'Supermercado');
   mete('Comida'); mete('Supermercado'); mete('Personal'); return c.slice(0,3);
 }
+function cuentasMias(menos){ return ['Mercado Pago','Falabella','Tenpo','Santander Chile'].filter(function(n){ return n!==menos && ACC[n]; }); }
 function tarjeta(t){
   var inc=t.tipo==='income', n=esc(String(t.descripcion).replace(/^Transf\. (de|a) /,'')), q, b, k=t.revisar;
   function bt(x,txt,cl,ex){ return '<button type="button" class="pl'+(cl?' '+cl:'')+'" data-x="'+x+'" data-id="'+t.id+'"'+(ex||'')+'>'+esc(txt)+'</button>'; }
   if(k==='persona'){ q='Le pasaste plata a '+n; b=bt('r','Gasto personal','p',' data-c="Personal" data-p="1"')+bt('r','Pago del negocio','',' data-c="Servicios" data-p="0"')+bt('r','Devolución','',' data-c="Transferencia"'); }
-  else if(k==='ingreso'){ q='Te llegó plata de '+n; b=bt('r','Pago de cliente','p',' data-c="Ingreso" data-p="0"')+bt('r','Devolución','',' data-c="Transferencia"')+bt('r','Plata mía','',' data-c="Transferencia"')+bt('r','Otro ingreso','',' data-c="Ingreso" data-p="1"'); }
+  else if(k==='ingreso'){ q='Te llegó plata de '+n; b=bt('r','Pago de cliente','p',' data-c="Ingreso" data-p="0"')+bt('r','Devolución','',' data-c="Transferencia"')+bt('mia','Plata mía')+bt('r','Otro ingreso','',' data-c="Ingreso" data-p="1"'); }
   else if(k==='lectura'){ q=(inc?'¿Recibiste esto de ':t.categoria==='Transferencia'?'¿Moviste esto? ':'¿Pagaste esto en ')+n+'?'; b=bt('r','Sí, está bien','p',' data-c="'+esc(t.categoria)+'"')+bt('otra','Otra categoría'); }
   else { q='¿Qué fue '+n+'?'; b=sugeridas(t).map(function(c,i){ return bt('r',c,i?'':'p',' data-c="'+esc(c)+'"'); }).join('')+bt('otra','Otra'); }
+  if(mia===t.id){ q='¿De qué cuenta tuya salió?';
+    b=cuentasMias(t.cuenta).map(function(n){ return bt('de',n,'',' data-cta="'+esc(n)+'"'); }).join('')+bt('de','Otra','',' data-cta=""'); }
   return '<div class="q" data-k="t'+t.id+'"><div class="q-t"><div class="q-n">'+q+'</div><div class="q-m num'+(inc?' pos':'')+'">'+(inc?'+':'')+plata(t)+'</div></div>'+
     '<div class="q-s">'+esc(t.cuenta||'')+' · '+esc(dia(t.fecha))+(t.cuando?', '+new Date(t.cuando).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false}):'')+(k==='lectura'?' · '+esc(t.categoria):'')+'</div>'+
     (otra===t.id?rejilla(t.categoria).replace(/data-x="cat"/g,'data-x="r" data-id="'+t.id+'"'):'<div class="q-b">'+b+bt('no','No es mío','t')+'</div>')+'</div>';
@@ -2725,7 +2729,7 @@ function pintaConf(){
   hojaB.innerHTML=n?PEND.filter(function(a){ return a.estado==='posible'; }).map(tarjetaAviso).join('')+t.map(tarjeta).join('')+PEND.filter(function(a){ return a.estado!=='posible'; }).map(tarjetaAviso).join('')+(t.filter(function(x){ return x.revisar==='lectura'; }).length>1?'<button type="button" class="pl p w" data-x="todos">Confirmar los que preguntan si están bien</button>':'')
     :'<div class="vacio"><b>No tienes nada que confirmar</b><span>Lo que llegue y se entienda entra solo.</span></div>';
 }
-function abreConf(){ otra=null; abreHoja('conf','','','',accionConf); pintaConf(); }
+function abreConf(){ otra=null; mia=null; abreHoja('conf','','','',accionConf); pintaConf(); }
 function saca(k,fn){ var el=hojaB.querySelector('[data-k="'+k+'"]'); if(!el||RM||!el.animate){ fn(); return; }
   el.animate([{opacity:1,height:el.offsetHeight+'px'},{opacity:0,height:0,paddingTop:0,paddingBottom:0,marginBottom:0}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=fn; el.style.pointerEvents='none'; }
 function contesta(t,c,p){
@@ -2737,10 +2741,27 @@ function contesta(t,c,p){
     if(t.clave) escribir('sinRegla',{clave:t.clave});
     Promise.all(antes.map(function(a){ var x=TXS.find(function(y){ return y.id===a.id; }); if(x) Object.assign(x,a.f); return escribir('updateTx',{id:a.id,fila:a.f}); })).then(refresca); renderAll(false); });
 }
+/* plata que pasó entre cuentas propias: se anota también la salida, que casi ningún banco avisa */
+function traspaso(t,cta){
+  var antes={descripcion:t.descripcion,categoria:t.categoria,revisar:t.revisar}, desc=cta?'Transferencia recibida desde '+cta:t.descripcion;
+  var ya=!cta||TXS.some(function(x){ return x.cuenta===cta&&x.tipo==='expense'&&x.categoria==='Transferencia'&&Number(x.monto)===Number(t.monto)&&Math.abs(new Date(x.fecha)-new Date(t.fecha))<=864e5; });
+  Object.assign(t,{descripcion:desc,categoria:'Transferencia',revisar:null}); vib(12);
+  var salida=null, p=escribir('responder',{id:t.id,cat:'Transferencia',rec:false,per:null}).then(function(){ return desc!==antes.descripcion?escribir('updateTx',{id:t.id,fila:{descripcion:desc}}):null; });
+  if(!ya){ var fila={fecha:t.fecha,descripcion:'Transferencia enviada a '+t.cuenta,categoria:'Transferencia',cuenta:cta,monto:t.monto,monto_orig:t.monto,moneda:'CLP',tipo:'expense',fija:false}, tmp=proxTmp--;
+    p=p.then(function(){ return escribir('insertTx',{fila:fila,tmp:tmp}); }).then(function(r){ if(r.error){ aviso('No pude anotar la salida'); return; }
+      salida=r.ok?r.data:Object.assign({id:tmp,_pend:true},fila); TXS.push(salida); TXS.sort(orden); aplicaSaldo(cta,efecto(salida)); renderAll(false); }); }
+  renderAll(false);
+  p.then(function(){ avisoD(cta?(ya?'Quedó como traspaso desde '+cta:'Anoté los dos lados: '+cta+' y '+t.cuenta):'Quedó como traspaso',salida&&salida._pend?null:function(){
+    var x=TXS.find(function(y){ return y.id===t.id; }); if(x) Object.assign(x,antes);
+    if(salida){ TXS=TXS.filter(function(y){ return y.id!==salida.id; }); aplicaSaldo(cta,-efecto(salida)); escribir('deleteTx',{id:salida.id}); }
+    escribir('updateTx',{id:t.id,fila:antes}).then(refresca); renderAll(false); }); });
+}
 function accionConf(x,b){
   var id=+b.dataset.id, t=TXS.find(function(y){ return y.id===id; }), a=PEND.find(function(y){ return y.id===id; });
   if(x==='todos'){ porConfirmar().filter(function(y){ return y.revisar==='lectura'; }).forEach(function(y){ y.revisar=null; escribir('responder',{id:y.id,cat:y.categoria,rec:false,per:null}); }); renderAll(false); aviso('Confirmados'); return; }
   if(x==='otra'){ otra=id; pintaConf(); return; }
+  if(x==='mia'){ mia=id; otra=null; pintaConf(); return; }
+  if(x==='de' && t){ mia=null; saca('t'+id,function(){ traspaso(t,b.dataset.cta); }); return; }
   if(x==='r' && t){ otra=null; saca('t'+id,function(){ contesta(t,b.dataset.c,b.dataset.p==null?null:b.dataset.p==='1'); }); return; }
   if(x==='no' && t){ saca('t'+id,function(){ TXS.splice(TXS.indexOf(t),1); renderAll(false);
       escribir('descartar',{id:id}).then(function(r){ refresca(); avisoD('Lo saqué de tus cuentas',r.ok&&r.data?function(){ escribir('traeAviso',{id:r.data}).then(refresca); }:null); }); }); return; }
@@ -2928,6 +2949,16 @@ $i('cxLinea').addEventListener('click',function(){ vib(8); abreCx(); });
     else { p.style.opacity=0; p.style.transform='translateY(-30px)'; } }); })();
 /* fuera de un gráfico, el globo se va */
 document.addEventListener('pointerdown',function(e){ if(!e.target.closest('.hit,.bcol,.dist-b')) tipOff(); });
+
+/* ---- la categoría no viene elegida: la propone lo que escribes, según tu historial ---- */
+function marcaCat(c){ cat=c; document.querySelectorAll('.cc').forEach(function(x){ x.classList.toggle('on',x.dataset.cat===c); }); pinta();
+  var on=document.querySelector('.cc.on'); if(on) on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.clientWidth/2+30; }
+$i('cats').addEventListener('click',function(){ catToco=true; },true);
+$i('shDesc').addEventListener('input',function(){
+  if(editando||catToco||tipo==='income') return;
+  var v=this.value.trim().toLowerCase(), t=v.length>2&&TXS.find(function(x){ return x.tipo==='expense'&&x.categoria!=='Transferencia'&&String(x.descripcion).toLowerCase().indexOf(v)>=0; });
+  marcaCat(t?t.categoria:'');
+});
 
 /* ===================== sesión ===================== */
 function arrancar(){
