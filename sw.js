@@ -1,6 +1,6 @@
 /* Chauchera — service worker. Nunca guarda llamadas a Supabase. */
-const PRE = 'chauchera-', CACHE = PRE + 'ui-v7';
-const SHELL = ['./', './supabase-2.121.0.js', './manifest.webmanifest', './icon-192.png',
+const PRE = 'chauchera-', CACHE = PRE + 'ui-v8';
+const SHELL = ['./', './supabase-2.121.0.js', './manifest.webmanifest', './icon-192.png', './logos-1.json',
   'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'];
 const OK = [self.location.origin + '/', 'https://fonts.googleapis.com/', 'https://fonts.gstatic.com/'];
 
